@@ -68,6 +68,12 @@ async function handle(req,env,pages){
    const session=await query('SELECT * FROM op27_sessions WHERE token=? AND expires>?',key,now).first()
    if(!session||session.role!==body.role) return fail('Bitte erneut anmelden.',401)
    const review=session.role==='REVIEW'
+   if(action==='codes'){
+    if(!review) return fail('Kein Zugriff.',403)
+    if(typeof body.id!=='string') return fail('Dossier fehlt.')
+    const codes=await query('SELECT student,teacher FROM op27_dossiers WHERE id=?',body.id).first()
+    return codes?reply(codes):fail('Dossier nicht gefunden.',404)
+   }
    if(action==='list'&&review) return reply((await query('SELECT id,name,updated,version FROM op27_dossiers ORDER BY updated DESC').all()).results)
    if(!review&&session.dossier!==body.id) return fail('Falsches Dossier.',403)
    const row=await query('SELECT * FROM op27_dossiers WHERE id=?',body.id).first()

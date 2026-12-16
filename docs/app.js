@@ -80,7 +80,7 @@ const date=s=>new Date(s.replace(' ','T')+'Z').toLocaleString('de-CH',{dateStyle
 async function list(){
  const items=await api('list')
  main.innerHTML=`<small>Begutachtung · FM2 2027</small><h1>Dossiers (${items.length})</h1>
- <section class="panel"><label>Nach Name suchen<input type="search" placeholder="Vor- oder Nachname"></label>${message}
+ <section class="panel"><p class="hint">Code vergessen? Öffne das passende Dossier und wähle «Zugangscodes anzeigen».</p><label>Nach Name suchen<input type="search" placeholder="Vor- oder Nachname"></label>${message}
  <div id="list"></div></section>`
  const render=()=>{
   const filtered=items.filter(x=>x.name.toLowerCase().includes($('input').value.toLowerCase()))
@@ -95,6 +95,9 @@ async function openDoc(id){
  doc=await api('read',{id})
  const editable=role!=='REVIEW'
  main.innerHTML=`<small>${roles[role]} · FM2 2027</small><div class="row"><h1>${esc(doc.name)}</h1><div class="tools">${editable?'':'<button id="back">← Übersicht</button>'}<button id="print">Drucken / PDF</button></div></div>
+ ${editable?'':`<details id="recovery" class="panel"><summary>Zugangscodes anzeigen</summary>
+ <p>Prüfe, ob du das richtige Dossier geöffnet hast. Gib den persönlichen Code nur der Schülerin oder dem Schüler und den Lehrpersonencode nur den Beteiligten weiter.</p>
+ <div class="grid" role="status"></div></details>`}
  ${doc.student?`<details class="panel" ${create?'open':''}><summary>Zugangscodes sichern</summary><p>Bewahre deinen persönlichen Code auf. Gib nur den Lehrpersonencode weiter.</p><div class="grid">Persönlicher Code <code>${fmt(doc.student)}</code>Lehrpersonencode <code>${fmt(doc.teacher)}</code></div></details>`:''}
  <p class="hint">Beide Bögen sind für alle Beteiligten sichtbar. Keine Namen von Kindern eintragen. Das Feedback der Praktikumslehrperson steht im Bogen «Schüler*in».</p>
  <nav><button>Schüler*in</button><button>Praktikumslehrperson</button></nav>
@@ -112,7 +115,31 @@ async function openDoc(id){
  }
  tabs.forEach((b,i)=>b.onclick=()=>show(i))
  show(role==='TEACHER'?1:0)
- if(!editable) $('#back').onclick=()=>run($('#back'),list)
+ if(!editable){
+  $('#back').onclick=()=>run($('#back'),list)
+  const panel=$('#recovery')
+  const output=panel.querySelector('.grid')
+  let request=0
+  panel.ontoggle=async()=>{
+   const current=++request
+   output.replaceChildren()
+   panel.querySelector('summary').textContent=panel.open?'Zugangscodes ausblenden':'Zugangscodes anzeigen'
+   if(!panel.open) return
+   output.textContent='Codes werden geladen …'
+   try{
+    const codes=await api('codes',{id})
+    if(!panel.open||!panel.isConnected||current!==request) return
+    output.replaceChildren()
+    for(const [key,label] of [['student','Persönlicher Code'],['teacher','Lehrpersonencode']]){
+     const code=document.createElement('code')
+     code.textContent=fmt(codes[key])
+     output.append(label,code)
+    }
+   }catch(error){
+    if(current===request && panel.open) output.textContent=error.message
+   }
+  }
+ }
  $('#print').onclick=()=>window.print()
  window.onbeforeprint=()=>document.querySelectorAll('.paper').forEach(span=>span.textContent=$('[name="'+span.dataset.key+'"]').value||'–')
  const form=$('form')
