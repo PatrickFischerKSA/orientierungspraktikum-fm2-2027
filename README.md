@@ -1,6 +1,8 @@
 # Orientierungspraktikum FM2 2027
 
-[Zur Webanwendung](https://orientierungspraktikum-fm2-2027.patrick-fischer.workers.dev)
+[Einstieg über GitHub Pages](https://patrickfischerksa.github.io/orientierungspraktikum-fm2-2027/) · [Zur Webanwendung](https://orientierungspraktikum-fm2-2027.patrick-fischer.workers.dev)
+
+GitHub Pages veröffentlicht nur den Ordner `docs` aus `main`. Die Startseite leitet ohne Eingabe von Zugangsdaten zur Cloudflare-Adresse weiter. Dort laufen die Anmeldung und die D1-Zugriffe. Bei einem Wechsel der Worker-Adresse beide Links in `docs/index.html` anpassen.
 
 Die Formulare entsprechen den Anhängen auf den Seiten 4 bis 7 der Weisungen der Kantonsschule Ausserschwyz vom 7. Februar 2023.
 
