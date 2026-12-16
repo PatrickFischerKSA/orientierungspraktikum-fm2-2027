@@ -39,12 +39,14 @@ function codeHelp(){
   <strong>Woher bekomme ich den Lehrpersonencode?</strong>
   <p>Ihre Schülerin oder Ihr Schüler legt zuerst ein Dossier an und gibt Ihnen den <b>Lehrpersonencode</b>. Er steht im Dossier unter «Zugangscodes sichern».</p>
   <p>Der persönliche Code bleibt bei der Schülerin oder dem Schüler.</p>
+  <p><b>Lehrpersonencode vergessen?</b> Wenden Sie sich an die begutachtende Lehrperson. Sie kann den Code für Sie nachschlagen.</p>
  </aside>`
  return `<aside class="code-help" id="code-help">
   <strong>${create?'Beim ersten Mal brauchst du noch keinen Code.':'Noch keinen persönlichen Code?'}</strong>
   <p>${create?'':'Wähle oben <b>«Neues Dossier»</b>. '}Gib dein Rollenpasswort und deinen Namen ein und klicke auf «Dossier anlegen». Dann erscheinen automatisch zwei Codes.</p>
   <ul><li>Den <b>persönlichen Code</b> behältst du für deine nächste Anmeldung.</li>
   <li>Nur den <b>Lehrpersonencode</b> gibst du deiner Praktikumslehrperson weiter.</li></ul>
+  <p><b>Code vergessen?</b> Wende dich an die begutachtende Lehrperson. Sie kann beide Codes für dich nachschlagen. Du brauchst kein neues Dossier.</p>
  </aside>`
 }
 function login(){
