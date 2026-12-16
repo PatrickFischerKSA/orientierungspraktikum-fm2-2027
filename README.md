@@ -20,7 +20,7 @@ Node.js 24 und npm verwenden. Das Projekt benötigt einen Cloudflare Worker mit 
 - `npm run db:local` und danach `npm run dev -- --port 49728` starten. In einem zweiten Terminal prüft `node --env-file=.dev.vars test.mjs` die Berechtigungen und legt ein lokales Testdossier an.
 - Für die bestehende Installation sind Datenbank und Secrets bereits eingerichtet. Nach `npx wrangler login` bei neuen Migrationen `npm run db:remote` und für Codeänderungen `npm run deploy` verwenden. Passwörter lassen sich mit `npx wrangler secret put STUDENT` und entsprechend für TEACHER und REVIEW ändern.
 - Für ein anderes Konto zuerst Worker-Namen ändern, mit `npx wrangler d1 create NAME` eine D1 anlegen und in wrangler.jsonc database_name und database_id ersetzen. Die Bindung DB beibehalten. Anschliessend `npm run db:remote` und `npx wrangler deploy --secrets-file .dev.vars` mit den vorgesehenen Produktionspasswörtern ausführen.
-- Für automatisches Deployment das GitHub-Repository in Cloudflare Workers Builds mit dem Worker verbinden. Build-Befehl `npm ci`, Deployment-Befehl `npm run deploy`. Neue Migrationen separat vorab anwenden.
+- Cloudflare Workers Builds veröffentlicht jeden Push auf `main` automatisch mit `npx wrangler deploy`. Vorschauen für andere Branches sind deaktiviert. Neue D1-Migrationen vor dem Push separat anwenden.
 
 ## Datenhaltung
 
