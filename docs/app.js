@@ -1,15 +1,30 @@
 import {groups} from './fields.js'
 const $=s=>document.querySelector(s)
 const main=$('main')
+if(window.self!==window.top) throw Error('Bitte die Anwendung direkt öffnen.')
+window.addEventListener('pageshow',e=>{if(e.persisted) location.reload()})
 const roles={STUDENT:'Schüler*in',TEACHER:'Praktikumslehrperson',REVIEW:'Begutachtende Lehrperson'}
 const icons=['M2 9l10-5 10 5-10 5z M6 11v6q6 5 12 0v-6 M22 9v8','M3 4h18v13H10 M13 8h4 M3 21v-2a4 4 0 0 1 8 0v2 M10 11a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M10 16l5-4','M9 5H5v17h14V5h-4 M9 3h6v4H9z M8 14l3 3 5-6']
 const icon=d=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let role='STUDENT',create=false,dirty=false,doc
+const pages=location.origin==='https://patrickfischerksa.github.io'
+const backend=pages?'https://orientierungspraktikum-fm2-2027.patrick-fischer.workers.dev':''
+let sessionToken
 async function api(action,args={}){
- const response=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role,...args})})
+ const headers={'Content-Type':'application/json'}
+ if(pages && sessionToken) headers.Authorization='Bearer '+sessionToken
+ const response=await fetch(backend+'/api/'+action,{
+  method:'POST',headers,redirect:'error',credentials:pages?'omit':'same-origin',
+  body:JSON.stringify({role,...args})
+ })
  const result=await response.json()
  if(!response.ok) throw Error(result.error)
+ if(pages && action==='login'){
+  sessionToken=result.token
+  delete result.token
+ }
+ if(action==='logout') sessionToken=undefined
  return result
 }
 function run(button,work){
@@ -20,7 +35,7 @@ function run(button,work){
 const message='<div id="message" role="alert"></div>'
 function login(){
  main.innerHTML=`<section class="hero"><div><small>Fachmittelschule &nbsp; / &nbsp; FM2 2027</small>
- <h1>Orientierungspraktikum</h1><p>Digitale Beobachtungsbögen für die Praktikumswoche</p></div><img src="/book.svg" alt=""></section>
+ <h1>Orientierungspraktikum</h1><p>Digitale Beobachtungsbögen für die Praktikumswoche</p></div><img src="./book.svg" alt=""></section>
  <section class="panel"><h2>Rolle wählen</h2><div class="roles">${Object.entries(roles).map(([k,v],i)=>`<button data-role="${k}" aria-pressed="${k===role}"><i>${icon(icons[i])}</i>${v}</button>`).join('')}</div>
  <form>${role==='STUDENT'?`<div class="switch"><button type="button" aria-pressed="${!create}">Dossier öffnen</button><button type="button" aria-pressed="${create}">Neues Dossier</button></div>`:''}
  <div class="grid"><label>Rollenpasswort<div class="pass"><input name="password" required type="password" autocomplete="current-password" placeholder="Passwort eingeben"><button type="button" aria-label="Passwort anzeigen">${icon('M2 12Q12 -2 22 12Q12 26 2 12 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0')}</button></div></label>

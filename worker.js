@@ -1,4 +1,4 @@
-import {groups} from './public/fields.js'
+import {groups} from './docs/fields.js'
 const token = () => crypto.randomUUID().replaceAll('-','')
 const hash = async value => {
   const bytes = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))
@@ -7,11 +7,29 @@ const hash = async value => {
 const reply = (data,status=200,headers={}) => Response.json(data,{status,headers:{'Cache-Control':'no-store',...headers}})
 const fail = (error,status=400) => reply({error},status)
 const denied = () => fail('Passwort oder Dossiercode stimmt nicht.',401)
+const pagesOrigin='https://patrickfischerksa.github.io'
 export default {
  async fetch(req,env){
+  const origin=req.headers.get('Origin')
+  if(origin===new URL(req.url).origin) return handle(req,env,false)
+  if(origin!==pagesOrigin) return fail('Anfrage abgelehnt.',403)
+  const cors={
+   'Access-Control-Allow-Origin':pagesOrigin,
+   'Access-Control-Allow-Methods':'POST',
+   'Access-Control-Allow-Headers':'Content-Type, Authorization',
+   'Vary':'Origin'
+  }
+  if(req.method==='OPTIONS') return new Response(null,{status:204,headers:cors})
+  const response=await handle(req,env,true)
+  for(const [name,value] of Object.entries(cors)) response.headers.set(name,value)
+  return response
+ }
+}
+
+async function handle(req,env,pages){
   try {
    const url = new URL(req.url)
-   if(req.method!=='POST'||req.headers.get('Origin')!==url.origin||req.headers.get('Content-Type')!=='application/json') return fail('Anfrage abgelehnt.',403)
+   if(req.method!=='POST'||req.headers.get('Content-Type')!=='application/json') return fail('Anfrage abgelehnt.',403)
    if(+req.headers.get('Content-Length')>300000) return fail('Zu viel Text.')
    const body=await req.json()
    const query=(sql,...args)=>env.DB.prepare(sql).bind(...args)
@@ -35,12 +53,17 @@ export default {
     }
     const key=token()
     await env.DB.batch([query('DELETE FROM op27_sessions WHERE expires<=?',now),query('INSERT INTO op27_sessions VALUES (?,?,?,?)',await hash(key),role,id,now+28800000)])
+    if(pages) return reply({role,id,token:key})
     return reply({role,id},200,cookie(key,28800))
    }
-   const key=await hash(req.headers.get('Cookie')?.match(/(?:^|; *)op27=([^;]+)/)?.[1]||'')
+   const credential=pages
+    ? req.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{32})$/)?.[1]
+    : req.headers.get('Cookie')?.match(/(?:^|; *)op27=([^;]+)/)?.[1]
+   if(!credential) return fail('Bitte erneut anmelden.',401)
+   const key=await hash(credential)
    if(action==='logout'){
     await query('DELETE FROM op27_sessions WHERE token=?',key).run()
-    return reply({},200,cookie('',0))
+    return reply({},200,pages?{}:cookie('',0))
    }
    const session=await query('SELECT * FROM op27_sessions WHERE token=? AND expires>?',key,now).first()
    if(!session||session.role!==body.role) return fail('Bitte erneut anmelden.',401)
@@ -68,5 +91,4 @@ export default {
    }
    return fail('Kein Zugriff.',403)
   } catch {return fail('Anfrage fehlgeschlagen. Bitte erneut versuchen.',500)}
- }
 }

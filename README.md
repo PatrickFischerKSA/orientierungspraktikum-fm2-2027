@@ -1,8 +1,10 @@
 # Orientierungspraktikum FM2 2027
 
-[Einstieg über GitHub Pages](https://patrickfischerksa.github.io/orientierungspraktikum-fm2-2027/) · [Zur Webanwendung](https://orientierungspraktikum-fm2-2027.patrick-fischer.workers.dev)
+[GitHub Pages](https://patrickfischerksa.github.io/orientierungspraktikum-fm2-2027/) · [Zur Webanwendung](https://orientierungspraktikum-fm2-2027.patrick-fischer.workers.dev)
 
-GitHub Pages veröffentlicht nur den Ordner `docs` aus `main`. Die Startseite leitet ohne Eingabe von Zugangsdaten zur Cloudflare-Adresse weiter. Dort laufen die Anmeldung und die D1-Zugriffe. Bei einem Wechsel der Worker-Adresse beide Links in `docs/index.html` anpassen.
+GitHub Pages veröffentlicht nur den Ordner `docs` aus `main`. Beide Adressen verwenden dieselbe Oberfläche. Auf GitHub Pages gehen die API-Anfragen direkt per HTTPS an den Cloudflare Worker. Der Sitzungsschlüssel bleibt im Arbeitsspeicher des Tabs. Nach einem Neuladen erneut anmelden. Die Worker-Adresse verwendet weiterhin ein HttpOnly-Cookie. Beide Zugänge benutzen dieselbe D1-Datenbank.
+
+Die CORS-Freigabe gilt für `https://patrickfischerksa.github.io` und damit auch für andere Projekte unter dieser Domain. Alle API-Zugriffe benötigen weiterhin eine Anmeldung. Bei einem Umzug die Adressen in `docs/app.js`, `docs/index.html`, `worker.js` und `test.mjs` prüfen.
 
 Die Formulare entsprechen den Anhängen auf den Seiten 4 bis 7 der Weisungen der Kantonsschule Ausserschwyz vom 7. Februar 2023.
 

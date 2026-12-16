@@ -30,3 +30,35 @@ assert.equal(result.data.topic,'OK')
 assert.equal(result.data.feedback,'Ja')
 await post('save',{...save,role:'REVIEW',version:2},403)
 console.log('API OK')
+
+const pages='https://patrickfischerksa.github.io'
+const endpoint=origin+'/api/'
+const preflight=await fetch(endpoint+'login',{method:'OPTIONS',headers:{
+ origin:pages,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type,authorization'
+}})
+assert.equal(preflight.status,204)
+assert.equal(preflight.headers.get('Access-Control-Allow-Origin'),pages)
+assert.match(preflight.headers.get('Access-Control-Allow-Headers'),/Authorization/i)
+const other=await fetch(endpoint+'login',{method:'OPTIONS',headers:{origin:'https://example.org'}})
+assert.equal(other.status,403)
+assert.equal(other.headers.get('Access-Control-Allow-Origin'),null)
+let token
+async function viaPages(action,body,status=200){
+ const headers={origin:pages,'Content-Type':'application/json',cookie}
+ if(token) headers.Authorization='Bearer '+token
+ const r=await fetch(endpoint+action,{method:'POST',headers,body:JSON.stringify(body)})
+ assert.equal(r.status,status)
+ assert.equal(r.headers.get('Access-Control-Allow-Origin'),pages)
+ assert.equal(r.headers.get('set-cookie'),null)
+ return r.json()
+}
+await viaPages('list',{role:'REVIEW'},401)
+token=(await viaPages('login',{role,password:process.env.STUDENT,code:d.student})).token
+assert.ok(token)
+const current=await viaPages('read',{role,id})
+assert.equal(current.data.feedback,'Ja')
+await viaPages('save',{role,id,version:current.version,data:{topic:'Pages'}})
+await viaPages('logout',{role})
+await viaPages('read',{role,id},401)
+assert.equal((await post('read',{role:'REVIEW',id})).data.topic,'Pages')
+console.log('Pages + Worker OK')
