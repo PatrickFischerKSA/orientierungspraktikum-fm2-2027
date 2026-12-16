@@ -14,7 +14,8 @@ Die Formulare entsprechen den Anhängen auf den Seiten 4 bis 7 der Weisungen der
 2. Für spätere Sitzungen «Dossier öffnen» wählen und das Rollenpasswort mit dem persönlichen Code kombinieren. Die Praktikumslehrperson nutzt ihr eigenes Passwort und den Lehrpersonencode. Sie ergänzt das Feedback im ersten Reiter und die Wochenbeobachtung im zweiten.
 3. Änderungen ausdrücklich speichern. Beide Seiten können sofort alle gespeicherten Einträge im gemeinsamen Dossier lesen. Bei parallelen Änderungen verhindert die Versionsprüfung ein Überschreiben. In diesem Fall eigene neue Texte kopieren, erneut anmelden und nachtragen.
 4. Die begutachtende Lehrperson und der Admin können mit ihrem jeweiligen Rollenpasswort alle Dossiers durchsuchen, lesen und drucken. Bei vergessenen Codes das Dossier öffnen und «Zugangscodes anzeigen» wählen. Die Codes werden einzeln pro Dossier abgerufen und beim Zuklappen aus der Ansicht entfernt. «Drucken / PDF» erfasst beide Bögen ohne die Zugangscodes. Bestätigungen sind Namensfelder. Für handschriftliche Unterschriften den Ausdruck verwenden.
-5. An gemeinsam genutzten Geräten abmelden. Eine Sitzung läuft nach acht Stunden ab. Keine Kindernamen erfassen. Es gibt keine automatische Löschung der Dossiers. Die Schule legt Aufbewahrung und Löschung fest.
+5. Nur der Admin kann ein einzelnes Dossier löschen. Dossier öffnen, Inhalt und Stand prüfen, «Dossier löschen» wählen, den angezeigten Namen eingeben und «Endgültig löschen» wählen. Beide Bögen, Rückmeldungen, Codes und die zugehörigen Dossiersitzungen werden entfernt. Es gibt keine Wiederherstellung in der Anwendung. Bei zwischenzeitlichen Änderungen muss das Dossier erneut geöffnet werden.
+6. An gemeinsam genutzten Geräten abmelden. Eine Sitzung läuft nach acht Stunden ab. Keine Kindernamen erfassen. Es gibt keine automatische Löschung der Dossiers. Die Schule legt Aufbewahrung und Löschung fest.
 
 ## Entwicklung und GitHub
 

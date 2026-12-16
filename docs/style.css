@@ -97,3 +97,12 @@ article section:last-child{break-inside:avoid}
 .roles button:last-child i{background:#e3edf7;color:#23547c}
 @media(min-width:761px){.roles{grid-template-columns:repeat(4,minmax(0,1fr))}.roles button{padding:14px;overflow-wrap:anywhere}}
 @media(min-width:761px) and (max-width:940px){.roles{grid-template-columns:repeat(2,1fr)}}
+#delete{color:#a02424;border-color:#cfaaaa}
+#delete:hover{background:#fff2f2}
+#delete-dialog{width:min(92%,470px);padding:24px;border:0;border-radius:16px;color:var(--ink);overflow-wrap:anywhere}
+#delete-dialog::backdrop{background:#102c37a6}
+#delete-dialog .tools{flex-wrap:wrap}
+#delete-dialog [role=alert]{color:#a02424}
+#confirm-delete{background:#a02424;color:white;border-color:#a02424}
+#message[role=status]{color:var(--green)}
+@media print{#delete-dialog{display:none!important}}

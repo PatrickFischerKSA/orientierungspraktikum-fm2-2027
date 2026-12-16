@@ -70,6 +70,19 @@ async function handle(req,env,pages){
    const session=await query('SELECT * FROM op27_sessions WHERE token=? AND expires>?',key,now).first()
    if(!session||session.role!==body.role) return fail('Bitte erneut anmelden.',401)
    const review=canInspect(session.role)
+   if(action==='delete'){
+    if(session.role!=='ADMIN') return fail('Kein Zugriff.',403)
+    const {id,version,confirmation}=body
+    if(typeof id!=='string'||!id||!Number.isInteger(version)||typeof confirmation!=='string'||!confirmation.trim())
+     return fail('Bitte das Dossier und den Namen bestätigen.')
+    // Only invalidate sessions when the exact confirmed revision still exists.
+    const [,removed]=await env.DB.batch([
+     query('DELETE FROM op27_sessions WHERE dossier IN (SELECT id FROM op27_dossiers WHERE id=? AND version=? AND name=?)',id,version,confirmation.trim()),
+     query('DELETE FROM op27_dossiers WHERE id=? AND version=? AND name=?',id,version,confirmation.trim())
+    ])
+    if(removed.meta.changes!==1) return fail('Das Dossier wurde geändert oder entfernt oder der Name stimmt nicht. Bitte die Übersicht erneut öffnen.',409)
+    return reply({deleted:true})
+   }
    if(action==='codes'){
     if(!review) return fail('Kein Zugriff.',403)
     if(typeof body.id!=='string') return fail('Dossier fehlt.')

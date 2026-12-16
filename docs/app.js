@@ -64,7 +64,7 @@ function login(){
  ${codeHelp()}
  <div class="grid"><label>Rollenpasswort<div class="pass"><input name="password" required type="password" autocomplete="current-password" placeholder="Passwort eingeben"><button type="button" aria-label="Passwort anzeigen">${icon('M2 12Q12 -2 22 12Q12 26 2 12 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0')}</button></div></label>
  ${canInspect()?'':create?'<label>Vor- und Nachname<input name="name" required maxlength="100" placeholder="Dein vollständiger Name"></label>':`<label>${role==='STUDENT'?'Persönlicher Code':'Lehrpersonencode'}<input name="code" aria-describedby="code-help" required autocomplete="off" placeholder="xxxx-xxxx-xxxx-xxxx"></label>`}</div>
- <div class="row"><p>${canInspect()?'Du kannst alle Dossiers und Zugangscodes der FM2 einsehen.':role==='TEACHER'?'Geben Sie Ihr Rollenpasswort und den Lehrpersonencode ein.':create?'Bewahre beide Codes sicher auf.':'Schon ein Dossier? Melde dich mit deinem persönlichen Code an.'}</p><button class="primary">${create?'Dossier anlegen':'Anmelden'} &nbsp; →</button></div>${message}</form></section>`
+ <div class="row"><p>${role==='ADMIN'?'Du kannst alle Dossiers einsehen und einzelne Dossiers löschen.':canInspect()?'Du kannst alle Dossiers und Zugangscodes der FM2 einsehen.':role==='TEACHER'?'Geben Sie Ihr Rollenpasswort und den Lehrpersonencode ein.':create?'Bewahre beide Codes sicher auf.':'Schon ein Dossier? Melde dich mit deinem persönlichen Code an.'}</p><button class="primary">${create?'Dossier anlegen':'Anmelden'} &nbsp; →</button></div>${message}</form></section>`
  document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{role=b.dataset.role;create=false;login()})
  document.querySelectorAll('.switch button').forEach((b,i)=>b.onclick=()=>{const pw=$('[name=password]').value;create=!!i;login();$('[name=password]').value=pw})
  $('.pass button').onclick=e=>{
@@ -99,6 +99,50 @@ async function list(){
  $('input').oninput=render
  render()
 }
+function enableDeletion({id,name,updated,version}){
+ const dialog=document.createElement('dialog')
+ dialog.id='delete-dialog'
+ dialog.setAttribute('aria-labelledby','delete-title')
+ dialog.innerHTML=`<h2 id="delete-title">Dossier endgültig löschen?</h2>
+ <b>${esc(name)}</b><p>Stand vom ${date(updated)} · Dossier ${id.slice(0,8)}</p>
+ <p>Beide Beobachtungsbögen, alle Rückmeldungen und beide Zugangscodes werden gelöscht. Das lässt sich in der Anwendung nicht rückgängig machen.</p>
+ <label>Zur Bestätigung den Namen oben eingeben<input autocomplete="off" id="confirm-name"></label>
+ <p role="alert"></p>
+ <div class="tools"><button id="cancel-delete" autofocus>Abbrechen</button><button id="confirm-delete" disabled>Endgültig löschen</button></div>`
+ main.append(dialog)
+ const input=$('#confirm-name'),cancel=$('#cancel-delete'),confirm=$('#confirm-delete')
+ const error=dialog.querySelector('[role=alert]')
+ $('#delete').onclick=()=>{
+  input.value=''
+  error.textContent=''
+  confirm.disabled=true
+  dialog.showModal()
+ }
+ input.oninput=()=>{confirm.disabled=input.value.trim()!==name}
+ cancel.onclick=()=>dialog.close()
+ dialog.oncancel=e=>{if(cancel.disabled)e.preventDefault()}
+ confirm.onclick=async()=>{
+  if(input.value.trim()!==name)return
+  cancel.disabled=confirm.disabled=input.disabled=true
+  try{
+   await api('delete',{id,version,confirmation:input.value.trim()})
+  }catch(e){
+   error.textContent=e.message
+   cancel.disabled=confirm.disabled=input.disabled=false
+   return
+  }
+  dialog.close()
+  doc=null
+  main.innerHTML=`<h2 role="status">Dossier gelöscht.</h2><button id="retry-list">Zur Übersicht</button>${message}`
+  $('#retry-list').onclick=()=>run($('#retry-list'),list)
+  try{
+   await list()
+   $('#message').textContent='Das Dossier von '+name+' wurde gelöscht.'
+   $('#message').setAttribute('role','status')
+   window.scrollTo(0,0)
+  }catch(e){$('#message').textContent=e.message}
+ }
+}
 const fmt=s=>s.match(/.{4}/g).join('-')
 async function openDoc(id){
  doc=await api('read',{id})
@@ -116,7 +160,8 @@ async function openDoc(id){
  const control=type?`<input type="${type}" name="${key}" value="${v}" maxlength="200" min="1">`:`<textarea name="${key}" rows="4" maxlength="6000">${v}</textarea>`
  return `<label class="${type?'':'wide'}">${label}${hint?'<em>'+hint+'</em>':''}${role===g.owner?control:''}<span class="answer ${role===g.owner?'paper':''}" data-key="${key}">${v||'–'}</span></label>`
  }).join('')}</div></section>`).join('')}</article>`).join('')}
- <div class="bar">${message}<span id="status" role="status">${editable?'Stand · '+date(doc.updated):'Nur lesen'}</span>${editable?'<button class="primary">Speichern</button>':''}</div></form>`
+ <div class="bar">${message}<span id="status" role="status">${editable?'Stand · '+date(doc.updated):role==='ADMIN'?'Stand · '+date(doc.updated)+' · Dossier '+id.slice(0,8):'Nur lesen'}</span>${editable?'<button class="primary">Speichern</button>':role==='ADMIN'?'<button type="button" id="delete">Dossier löschen</button>':''}</div></form>`
+ if(role==='ADMIN') enableDeletion(doc)
  const tabs=document.querySelectorAll('nav button')
  function show(i){
   tabs.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
