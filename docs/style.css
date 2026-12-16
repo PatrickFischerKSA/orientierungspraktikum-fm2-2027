@@ -85,3 +85,9 @@ label{margin-top:5px}
 .answer{margin-top:1px}
 article section:last-child{break-inside:avoid}
 }
+.code-help{background:#eff8f4;border-left:4px solid var(--green);border-radius:8px;margin:0 0 20px;padding:14px 18px}
+.code-help strong{color:var(--green)}
+.code-help p,.code-help ul{margin:5px 0 0;color:var(--ink);font-size:15px}
+.code-help ul{padding-left:20px}
+.code-help li::marker{color:var(--green)}
+@media(max-width:480px){.code-help{padding:12px}.code-help p,.code-help ul{font-size:14px}}

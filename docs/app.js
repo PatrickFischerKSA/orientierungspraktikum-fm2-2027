@@ -33,14 +33,29 @@ function run(button,work){
  work().catch(e=>{ $('#message').textContent=e.message; $('#message').scrollIntoView({block:'nearest'}) }).finally(()=>button.disabled=false)
 }
 const message='<div id="message" role="alert"></div>'
+function codeHelp(){
+ if(role==='REVIEW') return ''
+ if(role==='TEACHER') return `<aside class="code-help" id="code-help">
+  <strong>Woher bekomme ich den Lehrpersonencode?</strong>
+  <p>Ihre Schülerin oder Ihr Schüler legt zuerst ein Dossier an und gibt Ihnen den <b>Lehrpersonencode</b>. Er steht im Dossier unter «Zugangscodes sichern».</p>
+  <p>Der persönliche Code bleibt bei der Schülerin oder dem Schüler.</p>
+ </aside>`
+ return `<aside class="code-help" id="code-help">
+  <strong>${create?'Beim ersten Mal brauchst du noch keinen Code.':'Noch keinen persönlichen Code?'}</strong>
+  <p>${create?'':'Wähle oben <b>«Neues Dossier»</b>. '}Gib dein Rollenpasswort und deinen Namen ein und klicke auf «Dossier anlegen». Dann erscheinen automatisch zwei Codes.</p>
+  <ul><li>Den <b>persönlichen Code</b> behältst du für deine nächste Anmeldung.</li>
+  <li>Nur den <b>Lehrpersonencode</b> gibst du deiner Praktikumslehrperson weiter.</li></ul>
+ </aside>`
+}
 function login(){
  main.innerHTML=`<section class="hero"><div><small>Fachmittelschule &nbsp; / &nbsp; FM2 2027</small>
  <h1>Orientierungspraktikum</h1><p>Digitale Beobachtungsbögen für die Praktikumswoche</p></div><img src="./book.svg" alt=""></section>
  <section class="panel"><h2>Rolle wählen</h2><div class="roles">${Object.entries(roles).map(([k,v],i)=>`<button data-role="${k}" aria-pressed="${k===role}"><i>${icon(icons[i])}</i>${v}</button>`).join('')}</div>
  <form>${role==='STUDENT'?`<div class="switch"><button type="button" aria-pressed="${!create}">Dossier öffnen</button><button type="button" aria-pressed="${create}">Neues Dossier</button></div>`:''}
+ ${codeHelp()}
  <div class="grid"><label>Rollenpasswort<div class="pass"><input name="password" required type="password" autocomplete="current-password" placeholder="Passwort eingeben"><button type="button" aria-label="Passwort anzeigen">${icon('M2 12Q12 -2 22 12Q12 26 2 12 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0')}</button></div></label>
- ${role==='REVIEW'?'':create?'<label>Vor- und Nachname<input name="name" required maxlength="100" placeholder="Dein vollständiger Name"></label>':`<label>${role==='STUDENT'?'Persönlicher Code':'Lehrpersonencode'}<input name="code" required autocomplete="off" placeholder="xxxx-xxxx-xxxx-xxxx"></label>`}</div>
- <div class="row"><p>${role==='REVIEW'?'Leserechte für alle Dossiers der FM2.':role==='TEACHER'?'Den Lehrpersonencode erhältst du von der Schülerin oder dem Schüler.':create?'Nach dem Anlegen erhältst du zwei Zugangscodes.':'Zum ersten Mal hier? Wähle «Neues Dossier».'}</p><button class="primary">${create?'Dossier anlegen':'Anmelden'} &nbsp; →</button></div>${message}</form></section>`
+ ${role==='REVIEW'?'':create?'<label>Vor- und Nachname<input name="name" required maxlength="100" placeholder="Dein vollständiger Name"></label>':`<label>${role==='STUDENT'?'Persönlicher Code':'Lehrpersonencode'}<input name="code" aria-describedby="code-help" required autocomplete="off" placeholder="xxxx-xxxx-xxxx-xxxx"></label>`}</div>
+ <div class="row"><p>${role==='REVIEW'?'Leserechte für alle Dossiers der FM2.':role==='TEACHER'?'Geben Sie Ihr Rollenpasswort und den Lehrpersonencode ein.':create?'Bewahre beide Codes sicher auf.':'Schon ein Dossier? Melde dich mit deinem persönlichen Code an.'}</p><button class="primary">${create?'Dossier anlegen':'Anmelden'} &nbsp; →</button></div>${message}</form></section>`
  document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{role=b.dataset.role;create=false;login()})
  document.querySelectorAll('.switch button').forEach((b,i)=>b.onclick=()=>{const pw=$('[name=password]').value;create=!!i;login();$('[name=password]').value=pw})
  $('.pass button').onclick=e=>{
