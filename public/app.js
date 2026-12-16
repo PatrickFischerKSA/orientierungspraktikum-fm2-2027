@@ -1,0 +1,104 @@
+import {groups} from './fields.js'
+const $=s=>document.querySelector(s)
+const main=$('main')
+const roles={STUDENT:'Schüler*in',TEACHER:'Praktikumslehrperson',REVIEW:'Begutachtende Lehrperson'}
+const icons=['M2 9l10-5 10 5-10 5z M6 11v6q6 5 12 0v-6 M22 9v8','M3 4h18v13H10 M13 8h4 M3 21v-2a4 4 0 0 1 8 0v2 M10 11a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M10 16l5-4','M9 5H5v17h14V5h-4 M9 3h6v4H9z M8 14l3 3 5-6']
+const icon=d=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+let role='STUDENT',create=false,dirty=false,doc
+async function api(action,args={}){
+ const response=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role,...args})})
+ const result=await response.json()
+ if(!response.ok) throw Error(result.error)
+ return result
+}
+function run(button,work){
+ button.disabled=true
+ $('#message').textContent=''
+ work().catch(e=>{ $('#message').textContent=e.message; $('#message').scrollIntoView({block:'nearest'}) }).finally(()=>button.disabled=false)
+}
+const message='<div id="message" role="alert"></div>'
+function login(){
+ main.innerHTML=`<section class="hero"><div><small>Fachmittelschule &nbsp; / &nbsp; FM2 2027</small>
+ <h1>Orientierungspraktikum</h1><p>Digitale Beobachtungsbögen für die Praktikumswoche</p></div><img src="/book.svg" alt=""></section>
+ <section class="panel"><h2>Rolle wählen</h2><div class="roles">${Object.entries(roles).map(([k,v],i)=>`<button data-role="${k}" aria-pressed="${k===role}"><i>${icon(icons[i])}</i>${v}</button>`).join('')}</div>
+ <form>${role==='STUDENT'?`<div class="switch"><button type="button" aria-pressed="${!create}">Dossier öffnen</button><button type="button" aria-pressed="${create}">Neues Dossier</button></div>`:''}
+ <div class="grid"><label>Rollenpasswort<div class="pass"><input name="password" required type="password" autocomplete="current-password" placeholder="Passwort eingeben"><button type="button" aria-label="Passwort anzeigen">${icon('M2 12Q12 -2 22 12Q12 26 2 12 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0')}</button></div></label>
+ ${role==='REVIEW'?'':create?'<label>Vor- und Nachname<input name="name" required maxlength="100" placeholder="Dein vollständiger Name"></label>':`<label>${role==='STUDENT'?'Persönlicher Code':'Lehrpersonencode'}<input name="code" required autocomplete="off" placeholder="xxxx-xxxx-xxxx-xxxx"></label>`}</div>
+ <div class="row"><p>${role==='REVIEW'?'Leserechte für alle Dossiers der FM2.':role==='TEACHER'?'Den Lehrpersonencode erhältst du von der Schülerin oder dem Schüler.':create?'Nach dem Anlegen erhältst du zwei Zugangscodes.':'Zum ersten Mal hier? Wähle «Neues Dossier».'}</p><button class="primary">${create?'Dossier anlegen':'Anmelden'} &nbsp; →</button></div>${message}</form></section>`
+ document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{role=b.dataset.role;create=false;login()})
+ document.querySelectorAll('.switch button').forEach((b,i)=>b.onclick=()=>{const pw=$('[name=password]').value;create=!!i;login();$('[name=password]').value=pw})
+ $('.pass button').onclick=e=>{
+  const input=$('.pass input')
+  input.type=input.type==='text'?'password':'text'
+  e.currentTarget.setAttribute('aria-label',input.type==='text'?'Passwort verbergen':'Passwort anzeigen')
+ }
+ $('form').onsubmit=e=>{
+  e.preventDefault()
+  const values=Object.fromEntries(new FormData(e.target))
+  run(e.submitter,async()=>{
+   const result=await api('login',{...values,create})
+   role=result.role
+   $('#session').innerHTML='<button>Abmelden</button>'
+   $('#session button').onclick=()=>{if(!dirty||confirm('Ungespeicherte Änderungen verwerfen?')) run($('#session button'),async()=>{await api('logout');dirty=false;location.reload()})}
+   if(role==='REVIEW') await list()
+   else await openDoc(result.id)
+  })
+ }
+}
+const date=s=>new Date(s.replace(' ','T')+'Z').toLocaleString('de-CH',{dateStyle:'medium',timeStyle:'short'})
+async function list(){
+ const items=await api('list')
+ main.innerHTML=`<small>Begutachtung · FM2 2027</small><h1>Dossiers (${items.length})</h1>
+ <section class="panel"><label>Nach Name suchen<input type="search" placeholder="Vor- oder Nachname"></label>${message}
+ <div id="list"></div></section>`
+ const render=()=>{
+  const filtered=items.filter(x=>x.name.toLowerCase().includes($('input').value.toLowerCase()))
+  $('#list').innerHTML=filtered.map(x=>`<button class="row" data-id="${x.id}">${esc(x.name)} <span>${x.version?'Gespeichert':'Angelegt'} · ${date(x.updated)} →</span></button>`).join('')||'<p>Keine Dossiers gefunden.</p>'
+  document.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>run(b,()=>openDoc(b.dataset.id)))
+ }
+ $('input').oninput=render
+ render()
+}
+const fmt=s=>s.match(/.{4}/g).join('-')
+async function openDoc(id){
+ doc=await api('read',{id})
+ const editable=role!=='REVIEW'
+ main.innerHTML=`<small>${roles[role]} · FM2 2027</small><div class="row"><h1>${esc(doc.name)}</h1><div class="tools">${editable?'':'<button id="back">← Übersicht</button>'}<button id="print">Drucken / PDF</button></div></div>
+ ${doc.student?`<details class="panel" ${create?'open':''}><summary>Zugangscodes sichern</summary><p>Bewahre deinen persönlichen Code auf. Gib nur den Lehrpersonencode weiter.</p><div class="grid">Persönlicher Code <code>${fmt(doc.student)}</code>Lehrpersonencode <code>${fmt(doc.teacher)}</code></div></details>`:''}
+ <p class="hint">Beide Bögen sind für alle Beteiligten sichtbar. Keine Namen von Kindern eintragen. Das Feedback der Praktikumslehrperson steht im Bogen «Schüler*in».</p>
+ <nav><button>Schüler*in</button><button>Praktikumslehrperson</button></nav>
+ <form>${['Vereinbarung und Beobachtungsbogen für Schüler*innen','Beobachtungsbogen für Praktikumslehrpersonen'].map((title,i)=>`<article><h2>${title}</h2>${groups.filter(g=>g.form===i).map(g=>`<section class="panel"><h3>${g.title}</h3><p class="hint">${g.owner===role?'Du bearbeitest diesen Abschnitt.':'Ausgefüllt durch · '+roles[g.owner]}</p>
+ <div class="grid">${g.fields.map(([key,label,type,hint])=>{
+ const v=esc(doc.data[key]??(key==='pupil'?doc.name:''))
+ const control=type?`<input type="${type}" name="${key}" value="${v}" maxlength="200" min="1">`:`<textarea name="${key}" rows="4" maxlength="6000">${v}</textarea>`
+ return `<label class="${type?'':'wide'}">${label}${hint?'<em>'+hint+'</em>':''}${role===g.owner?control:''}<span class="answer ${role===g.owner?'paper':''}" data-key="${key}">${v||'–'}</span></label>`
+ }).join('')}</div></section>`).join('')}</article>`).join('')}
+ <div class="bar">${message}<span id="status" role="status">${editable?'Stand · '+date(doc.updated):'Nur lesen'}</span>${editable?'<button class="primary">Speichern</button>':''}</div></form>`
+ const tabs=document.querySelectorAll('nav button')
+ function show(i){
+  tabs.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+  document.querySelectorAll('article').forEach((a,j)=>a.hidden=i!==j)
+ }
+ tabs.forEach((b,i)=>b.onclick=()=>show(i))
+ show(role==='TEACHER'?1:0)
+ if(!editable) $('#back').onclick=()=>run($('#back'),list)
+ $('#print').onclick=()=>window.print()
+ window.onbeforeprint=()=>document.querySelectorAll('.paper').forEach(span=>span.textContent=$('[name="'+span.dataset.key+'"]').value||'–')
+ const form=$('form')
+ form.oninput=()=>{dirty=true;$('#status').textContent='Ungespeicherte Änderungen'}
+ form.onsubmit=e=>{
+  e.preventDefault()
+  if(!editable)return
+  run($('.primary'),async()=>{
+   const data=Object.fromEntries(new FormData(form))
+   const result=await api('save',{id,version:doc.version,data})
+   doc.version=result.version
+   dirty=JSON.stringify(data)!==JSON.stringify(Object.fromEntries(new FormData(form)))
+   if(!dirty)$('#status').textContent='Gespeichert · '+new Date().toLocaleTimeString('de-CH')
+  })
+ }
+ window.scrollTo(0,0)
+}
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}}
+login()
