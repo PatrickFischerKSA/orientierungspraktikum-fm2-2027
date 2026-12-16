@@ -3,8 +3,9 @@ const $=s=>document.querySelector(s)
 const main=$('main')
 if(window.self!==window.top) throw Error('Bitte die Anwendung direkt öffnen.')
 window.addEventListener('pageshow',e=>{if(e.persisted) location.reload()})
-const roles={STUDENT:'Schüler*in',TEACHER:'Praktikumslehrperson',REVIEW:'Begutachtende Lehrperson'}
-const icons=['M2 9l10-5 10 5-10 5z M6 11v6q6 5 12 0v-6 M22 9v8','M3 4h18v13H10 M13 8h4 M3 21v-2a4 4 0 0 1 8 0v2 M10 11a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M10 16l5-4','M9 5H5v17h14V5h-4 M9 3h6v4H9z M8 14l3 3 5-6']
+const roles={STUDENT:'Schüler*in',TEACHER:'Praktikumslehrperson',REVIEW:'Begutachtende Lehrperson',ADMIN:'Admin'}
+const canInspect=()=>['ADMIN','REVIEW'].includes(role)
+const icons=['M2 9l10-5 10 5-10 5z M6 11v6q6 5 12 0v-6 M22 9v8','M3 4h18v13H10 M13 8h4 M3 21v-2a4 4 0 0 1 8 0v2 M10 11a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M10 16l5-4','M9 5H5v17h14V5h-4 M9 3h6v4H9z M8 14l3 3 5-6','M12 2l9 4v6q0 6-9 10-9-4-9-10V6z M8 12l3 3 5-6']
 const icon=d=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let role='STUDENT',create=false,dirty=false,doc
@@ -33,20 +34,26 @@ function run(button,work){
  work().catch(e=>{ $('#message').textContent=e.message; $('#message').scrollIntoView({block:'nearest'}) }).finally(()=>button.disabled=false)
 }
 const message='<div id="message" role="alert"></div>'
+const contacts=`<div class="contacts">
+  <a href="mailto:dorothea.etterlin@ksa.sz.ch">dorothea.etterlin@ksa.sz.ch</a>
+  <a href="mailto:patrick.fischer@ksa.sz.ch">patrick.fischer@ksa.sz.ch</a>
+ </div>`
 function codeHelp(){
- if(role==='REVIEW') return ''
+ if(canInspect()) return ''
  if(role==='TEACHER') return `<aside class="code-help" id="code-help">
   <strong>Woher bekomme ich den Lehrpersonencode?</strong>
   <p>Ihre Schülerin oder Ihr Schüler legt zuerst ein Dossier an und gibt Ihnen den <b>Lehrpersonencode</b>. Er steht im Dossier unter «Zugangscodes sichern».</p>
   <p>Der persönliche Code bleibt bei der Schülerin oder dem Schüler.</p>
-  <p><b>Lehrpersonencode vergessen?</b> Wenden Sie sich an die begutachtende Lehrperson. Sie kann den Code für Sie nachschlagen.</p>
+  <p><b>Lehrpersonencode vergessen?</b> Wenden Sie sich an die begutachtende Lehrperson. Dorothea Etterlin und Patrick Fischer können den Code für Sie nachschlagen. Eine E-Mail an eine der beiden Personen genügt.</p>
+  ${contacts}
  </aside>`
  return `<aside class="code-help" id="code-help">
   <strong>${create?'Beim ersten Mal brauchst du noch keinen Code.':'Noch keinen persönlichen Code?'}</strong>
   <p>${create?'':'Wähle oben <b>«Neues Dossier»</b>. '}Gib dein Rollenpasswort und deinen Namen ein und klicke auf «Dossier anlegen». Dann erscheinen automatisch zwei Codes.</p>
   <ul><li>Den <b>persönlichen Code</b> behältst du für deine nächste Anmeldung.</li>
   <li>Nur den <b>Lehrpersonencode</b> gibst du deiner Praktikumslehrperson weiter.</li></ul>
-  <p><b>Code vergessen?</b> Wende dich an die begutachtende Lehrperson. Sie kann beide Codes für dich nachschlagen. Du brauchst kein neues Dossier.</p>
+  <p><b>Code vergessen?</b> Wende dich an die begutachtende Lehrperson. Schreib Dorothea Etterlin oder Patrick Fischer. Beide können deine Codes nachschlagen. Du brauchst kein neues Dossier.</p>
+  ${contacts}
  </aside>`
 }
 function login(){
@@ -56,8 +63,8 @@ function login(){
  <form>${role==='STUDENT'?`<div class="switch"><button type="button" aria-pressed="${!create}">Dossier öffnen</button><button type="button" aria-pressed="${create}">Neues Dossier</button></div>`:''}
  ${codeHelp()}
  <div class="grid"><label>Rollenpasswort<div class="pass"><input name="password" required type="password" autocomplete="current-password" placeholder="Passwort eingeben"><button type="button" aria-label="Passwort anzeigen">${icon('M2 12Q12 -2 22 12Q12 26 2 12 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0')}</button></div></label>
- ${role==='REVIEW'?'':create?'<label>Vor- und Nachname<input name="name" required maxlength="100" placeholder="Dein vollständiger Name"></label>':`<label>${role==='STUDENT'?'Persönlicher Code':'Lehrpersonencode'}<input name="code" aria-describedby="code-help" required autocomplete="off" placeholder="xxxx-xxxx-xxxx-xxxx"></label>`}</div>
- <div class="row"><p>${role==='REVIEW'?'Leserechte für alle Dossiers der FM2.':role==='TEACHER'?'Geben Sie Ihr Rollenpasswort und den Lehrpersonencode ein.':create?'Bewahre beide Codes sicher auf.':'Schon ein Dossier? Melde dich mit deinem persönlichen Code an.'}</p><button class="primary">${create?'Dossier anlegen':'Anmelden'} &nbsp; →</button></div>${message}</form></section>`
+ ${canInspect()?'':create?'<label>Vor- und Nachname<input name="name" required maxlength="100" placeholder="Dein vollständiger Name"></label>':`<label>${role==='STUDENT'?'Persönlicher Code':'Lehrpersonencode'}<input name="code" aria-describedby="code-help" required autocomplete="off" placeholder="xxxx-xxxx-xxxx-xxxx"></label>`}</div>
+ <div class="row"><p>${canInspect()?'Du kannst alle Dossiers und Zugangscodes der FM2 einsehen.':role==='TEACHER'?'Geben Sie Ihr Rollenpasswort und den Lehrpersonencode ein.':create?'Bewahre beide Codes sicher auf.':'Schon ein Dossier? Melde dich mit deinem persönlichen Code an.'}</p><button class="primary">${create?'Dossier anlegen':'Anmelden'} &nbsp; →</button></div>${message}</form></section>`
  document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{role=b.dataset.role;create=false;login()})
  document.querySelectorAll('.switch button').forEach((b,i)=>b.onclick=()=>{const pw=$('[name=password]').value;create=!!i;login();$('[name=password]').value=pw})
  $('.pass button').onclick=e=>{
@@ -73,7 +80,7 @@ function login(){
    role=result.role
    $('#session').innerHTML='<button>Abmelden</button>'
    $('#session button').onclick=()=>{if(!dirty||confirm('Ungespeicherte Änderungen verwerfen?')) run($('#session button'),async()=>{await api('logout');dirty=false;location.reload()})}
-   if(role==='REVIEW') await list()
+   if(canInspect()) await list()
    else await openDoc(result.id)
   })
  }
@@ -81,7 +88,7 @@ function login(){
 const date=s=>new Date(s.replace(' ','T')+'Z').toLocaleString('de-CH',{dateStyle:'medium',timeStyle:'short'})
 async function list(){
  const items=await api('list')
- main.innerHTML=`<small>Begutachtung · FM2 2027</small><h1>Dossiers (${items.length})</h1>
+ main.innerHTML=`<small>${role==='ADMIN'?'Admin':'Begutachtung'} · FM2 2027</small><h1>Dossiers (${items.length})</h1>
  <section class="panel"><p class="hint">Code vergessen? Öffne das passende Dossier und wähle «Zugangscodes anzeigen».</p><label>Nach Name suchen<input type="search" placeholder="Vor- oder Nachname"></label>${message}
  <div id="list"></div></section>`
  const render=()=>{
@@ -95,7 +102,7 @@ async function list(){
 const fmt=s=>s.match(/.{4}/g).join('-')
 async function openDoc(id){
  doc=await api('read',{id})
- const editable=role!=='REVIEW'
+ const editable=!canInspect()
  main.innerHTML=`<small>${roles[role]} · FM2 2027</small><div class="row"><h1>${esc(doc.name)}</h1><div class="tools">${editable?'':'<button id="back">← Übersicht</button>'}<button id="print">Drucken / PDF</button></div></div>
  ${editable?'':`<details id="recovery" class="panel"><summary>Zugangscodes anzeigen</summary>
  <p>Prüfe, ob du das richtige Dossier geöffnet hast. Gib den persönlichen Code nur der Schülerin oder dem Schüler und den Lehrpersonencode nur den Beteiligten weiter.</p>

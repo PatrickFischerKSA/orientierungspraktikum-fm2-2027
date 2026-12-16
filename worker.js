@@ -7,6 +7,7 @@ const hash = async value => {
 const reply = (data,status=200,headers={}) => Response.json(data,{status,headers:{'Cache-Control':'no-store',...headers}})
 const fail = (error,status=400) => reply({error},status)
 const denied = () => fail('Passwort oder Dossiercode stimmt nicht.',401)
+const canInspect=role=>role==='REVIEW'||role==='ADMIN'
 const pagesOrigin='https://patrickfischerksa.github.io'
 export default {
  async fetch(req,env){
@@ -39,13 +40,14 @@ async function handle(req,env,pages){
    if(action==='login'){
     const {role,password,name,code}=body
     if(!(await env.LOGIN_LIMIT.limit({key:req.headers.get('CF-Connecting-IP')||'local'})).success) return fail('Bitte in einer Minute erneut versuchen.',429)
-    if(!['STUDENT','TEACHER','REVIEW'].includes(role)||!env[role]||typeof password!=='string'||await hash(password)!==await hash(env[role])) return denied()
+    if(role==='ADMIN' && !(await env.ADMIN_LIMIT.limit({key:req.headers.get('CF-Connecting-IP')||'local'})).success) return fail('Bitte in einer Minute erneut versuchen.',429)
+    if(!['STUDENT','TEACHER','REVIEW','ADMIN'].includes(role)||!env[role]||typeof password!=='string'||await hash(password)!==await hash(env[role])) return denied()
     let id=null
     if(role==='STUDENT'&&body.create===true){
      if(typeof name!=='string'||!name.trim()||name.length>100) return fail('Bitte Vor- und Nachnamen angeben.')
      id=token()
      await query('INSERT INTO op27_dossiers (id,name,student,teacher) VALUES (?,?,?,?)',id,name.trim(),token().slice(0,16),token().slice(0,16)).run()
-    } else if(role!=='REVIEW'){
+    } else if(!canInspect(role)){
      if(typeof code!=='string') return denied()
      const row=await query('SELECT id FROM op27_dossiers WHERE '+(role==='STUDENT'?'student':'teacher')+'=?',code.replace(/[ -]/g,'').toLowerCase()).first()
      if(!row) return denied()
@@ -67,7 +69,7 @@ async function handle(req,env,pages){
    }
    const session=await query('SELECT * FROM op27_sessions WHERE token=? AND expires>?',key,now).first()
    if(!session||session.role!==body.role) return fail('Bitte erneut anmelden.',401)
-   const review=session.role==='REVIEW'
+   const review=canInspect(session.role)
    if(action==='codes'){
     if(!review) return fail('Kein Zugriff.',403)
     if(typeof body.id!=='string') return fail('Dossier fehlt.')

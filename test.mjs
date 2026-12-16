@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-const origin='http://localhost:49728'
+const origin='http://localhost:'+(process.env.TEST_PORT||'49728')
 let cookie=''
 async function post(path,body,status=200){
  const res=await fetch(origin+'/api/'+path,{method:'POST',headers:{origin,cookie,'Content-Type':'application/json'},body:JSON.stringify(body)})
@@ -75,3 +75,17 @@ matches(await viaPages('codes',review))
 await viaPages('logout',review)
 await viaPages('codes',review,401)
 console.log('Pages + Worker OK')
+
+const admin={role:'ADMIN',id}
+await viaPages('login',{role:'ADMIN',password:process.env.REVIEW},401)
+token=(await viaPages('login',{role:'ADMIN',password:process.env.ADMIN})).token
+assert.ok(token)
+assert.ok((await viaPages('list',admin)).some(x=>x.id===id))
+const entry=await viaPages('read',admin)
+assert.equal(entry.data.topic,'Pages')
+assert.equal(entry.data.feedback,'Ja')
+matches(await viaPages('codes',admin))
+await viaPages('save',{...admin,version:entry.version,data:{}},403)
+await viaPages('logout',admin)
+await viaPages('codes',admin,401)
+console.log('Admin OK')
