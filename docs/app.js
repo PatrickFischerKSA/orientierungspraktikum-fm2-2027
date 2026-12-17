@@ -38,9 +38,11 @@ const contacts=`<div class="contacts">
   <a href="mailto:dorothea.etterlin@ksa.sz.ch">dorothea.etterlin@ksa.sz.ch</a>
   <a href="mailto:patrick.fischer@ksa.sz.ch">patrick.fischer@ksa.sz.ch</a>
  </div>`
+const assessmentNote=`<aside class="code-help hint"><strong>Ihre Einschätzung</strong>
+ <p>Sie können Ihre Einschätzung hier auf der Plattform oder auf den Ihnen zugestellten Formularen abgeben.</p></aside>`
 function codeHelp(){
  if(canInspect()) return ''
- if(role==='TEACHER') return `<aside class="code-help" id="code-help">
+ if(role==='TEACHER') return `${assessmentNote}<aside class="code-help" id="code-help">
   <strong>Woher bekomme ich den Lehrpersonencode?</strong>
   <p>Ihre Schülerin oder Ihr Schüler legt zuerst ein Dossier an und gibt Ihnen den <b>Lehrpersonencode</b>. Er steht im Dossier unter «Zugangscodes sichern».</p>
   <p>Der persönliche Code bleibt bei der Schülerin oder dem Schüler.</p>
@@ -154,7 +156,7 @@ async function openDoc(id){
  ${doc.student?`<details class="panel" ${create?'open':''}><summary>Zugangscodes sichern</summary><p>Bewahre deinen persönlichen Code auf. Gib nur den Lehrpersonencode weiter.</p><div class="grid">Persönlicher Code <code>${fmt(doc.student)}</code>Lehrpersonencode <code>${fmt(doc.teacher)}</code></div></details>`:''}
  <p class="hint">Beide Bögen sind für alle Beteiligten sichtbar. Keine Namen von Kindern eintragen. Das Feedback der Praktikumslehrperson steht im Bogen «Schüler*in».</p>
  <nav><button>Schüler*in</button><button>Praktikumslehrperson</button></nav>
- <form>${['Vereinbarung und Beobachtungsbogen für Schüler*innen','Beobachtungsbogen für Praktikumslehrpersonen'].map((title,i)=>`<article><h2>${title}</h2>${groups.filter(g=>g.form===i).map(g=>`<section class="panel"><h3>${g.title}</h3><p class="hint">${g.owner===role?'Du bearbeitest diesen Abschnitt.':'Ausgefüllt durch · '+roles[g.owner]}</p>
+ <form>${['Vereinbarung und Beobachtungsbogen für Schüler*innen','Beobachtungsbogen für Praktikumslehrpersonen'].map((title,i)=>`<article><h2>${title}</h2>${role==='TEACHER'&&i===1?assessmentNote:''}${groups.filter(g=>g.form===i).map(g=>`<section class="panel"><h3>${g.title}</h3><p class="hint">${g.owner===role?'Du bearbeitest diesen Abschnitt.':'Ausgefüllt durch · '+roles[g.owner]}</p>
  <div class="grid">${g.fields.map(([key,label,type,hint])=>{
  const v=esc(doc.data[key]??(key==='pupil'?doc.name:''))
  const control=type?`<input type="${type}" name="${key}" value="${v}" maxlength="200" min="1">`:`<textarea name="${key}" rows="4" maxlength="6000">${v}</textarea>`
